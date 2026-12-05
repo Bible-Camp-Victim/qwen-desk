@@ -37,7 +37,7 @@ Qwen Desk runs the Claude Code agent harness (through the Claude Agent SDK) agai
 ## Install
 
 ```bash
-git clone https://github.com/<you>/qwen-desk && cd qwen-desk
+git clone https://github.com/Bible-Camp-Victim/qwen-desk && cd qwen-desk
 ./scripts/install.sh
 ```
 

@@ -838,8 +838,21 @@ function proxyOmlx(req, res, effort, rest, sid = "") {
   req.on("data", (d) => chunks.push(d));
   req.on("end", () => {
     let body = Buffer.concat(chunks);
-    if (effort === "off" && body.length && /\/messages/.test(rest)) {
-      try { const j = JSON.parse(body); delete j.thinking; j.output_config = { ...(j.output_config || {}), effort: "off" }; body = Buffer.from(JSON.stringify(j)); } catch {}
+    if (body.length && /\/messages/.test(rest)) {
+      try {
+        const j = JSON.parse(body);
+        let changed = false;
+        // Claude Code sends its environment block as a mid-conversation `system` message. Qwen's chat template mishandles
+        // that (the model starts narrating its reasoning as the answer), so fold such messages into the system prompt.
+        if (Array.isArray(j.messages) && j.messages.some((m) => m.role === "system")) {
+          const extra = j.messages.filter((m) => m.role === "system").map((m) => ({ type: "text", text: typeof m.content === "string" ? m.content : (m.content || []).map((b) => b.text || "").join("\n") }));
+          j.messages = j.messages.filter((m) => m.role !== "system");
+          j.system = [...(typeof j.system === "string" ? [{ type: "text", text: j.system }] : j.system || []), ...extra];
+          changed = true;
+        }
+        if (effort === "off") { delete j.thinking; j.output_config = { ...(j.output_config || {}), effort: "off" }; changed = true; }
+        if (changed) body = Buffer.from(JSON.stringify(j));
+      } catch {}
     }
     if (process.env.QWEN_DESK_DUMP && /\/messages/.test(rest)) try { fs.writeFileSync(path.join(DESK, "last-request.json"), body); } catch {}
     touchStamp();
