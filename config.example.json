@@ -1,0 +1,12 @@
+{
+  "baseUrl": "http://127.0.0.1:8095",
+  "apiKey": "omlx-local",
+  "model": "Qwen4-35B-A3B-oQ4e-mtp",
+  "label": "Qwen4 35B-A3B",
+  "contextTokens": 128000,
+  "maxOutputTokens": 32000,
+  "about": "{{user}} is a student.",
+  "workspace": "~/Qwen",
+  "startCommand": ["omlx", "serve"],
+  "stopCommand": null
+}
