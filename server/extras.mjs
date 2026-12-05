@@ -183,7 +183,11 @@ export class SpeedMeter {
       if (s.output && s.chars) this.cpt = this.cpt * 0.7 + (s.chars / s.output) * 0.3;
       const out = s.output || Math.round(s.chars / this.cpt);
       if (!s.first || out < 2) return;
-      const gen = Math.max(1, end - s.first) / 1000, pre = Math.max(1, s.first - s.t0) / 1000;
+      // a reply that arrives in one burst (e.g. a single tool call) has almost no measurable decode time:
+      // fall back to the whole request so the speed stays realistic instead of 100k+ tok/s
+      let gen = Math.max(1, end - s.first) / 1000;
+      if (gen < 0.25) gen = Math.max(1, end - s.t0) / 1000;
+      const pre = Math.max(1, s.first - s.t0) / 1000;
       const stat = { id: crypto.randomUUID().slice(0, 8), at: end, sid: s.sid, model: s.model, input: s.input, cached: s.cached, output: out, ms: end - s.t0,
         ttft: Math.round(s.first - s.t0), tps: +(out / gen).toFixed(1), prefill: s.input ? Math.round(s.input / pre) : 0 };
       this.history = [stat, ...this.history].slice(0, 300);
