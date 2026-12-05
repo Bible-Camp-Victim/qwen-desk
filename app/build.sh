@@ -25,7 +25,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
-codesign --force --deep -s - "$APP"
+# Sign with a stable identity when one exists, so macOS permissions (Accessibility, Screen Recording)
+# survive rebuilds; ad-hoc otherwise. Override with QD_SIGN="Apple Development: …" or QD_SIGN=-.
+SIGN=${QD_SIGN:-$(security find-identity -p codesigning -v 2>/dev/null | awk -F'"' '/Apple Development|Developer ID Application/{print $2; exit}')}
+codesign --force --deep -s "${SIGN:--}" "$APP" && echo "signed: ${SIGN:-ad-hoc}"
 DEST=/Applications; [ -w /Applications ] || DEST=~/Applications; mkdir -p $DEST
 rm -rf "$DEST/Qwen Desk.app" && cp -R "$APP" "$DEST/"
 echo "installed: $DEST/Qwen Desk.app"
