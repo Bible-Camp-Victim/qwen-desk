@@ -1081,6 +1081,7 @@ server.on("upgrade", (req, sock, head) => {
 
 setInterval(broadcastStatus, 10e3).unref();
 function shutdown() {
+  for (const l of lives.values()) if (l.gpuWait) { l.skipWait = true; try { l.gpuWait.kill(); } catch {} } // a queued GPU request must not outlive the server
   dropGpu();
   if (activeGpu) { try { process.kill(activeGpu.sleeper.pid); } catch {} activeGpu = null; }
   for (const l of [...lives.values()]) closeLive(l);
